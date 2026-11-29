@@ -1,0 +1,244 @@
+[
+ {
+  "anchor": [
+   "\t\t\t\t\t\t\t\tawait env.KV.put('config.json', JSON.stringify(newConfig, null, 2));"
+  ],
+  "replacement": [
+   "\t\t\t\t\t\t\tconst 目标订阅ID = 规范化订阅ID(url.searchParams.get('sub'));",
+   "\t\t\t\t\t\t\tconst 目标配置键 = 目标订阅ID ? (目标订阅ID === 'default' ? 'config.json' : `config.${目标订阅ID}.json`) : 'config.json';",
+   "\t\t\t\t\t\t\tawait env.KV.put(目标配置键, JSON.stringify(newConfig, null, 2));"
+  ]
+ },
+ {
+  "anchor": [
+   "\t\t\t\t\t\t\t\tawait env.KV.put('ADD.txt', customIPs);// 保存到 KV"
+  ],
+  "replacement": [
+   "\t\t\t\t\t\t\tconst 目标ADD订阅ID = 规范化订阅ID(url.searchParams.get('sub'));",
+   "\t\t\t\t\t\t\tawait env.KV.put(目标ADD订阅ID ? (目标ADD订阅ID === 'default' ? 'ADD.txt' : `ADD.${目标ADD订阅ID}.txt`) : 'ADD.txt', customIPs);// 保存到 KV"
+  ]
+ },
+ {
+  "anchor": [],
+  "replacement": [
+   "\t\t\t\t\t\t} else if (访问路径 === 'admin/subs.json') { // 多订阅管理（add/update/delete/setConfig/setAdd）",
+   "\t\t\t\t\t\t\ttry {",
+   "\t\t\t\t\t\t\t\tconst 请求体 = await request.json();",
+   "\t\t\t\t\t\t\t\tconst 结果 = await 管理订阅表(env, host, userID, 请求体);",
+   "\t\t\t\t\t\t\t\tconst 状态码 = 结果 && 结果.error ? 400 : 200;",
+   "\t\t\t\t\t\t\t\treturn new Response(JSON.stringify(结果, null, 2), { status: 状态码, headers: { 'Content-Type': 'application/json;charset=utf-8' } });",
+   "\t\t\t\t\t\t\t} catch (error) {",
+   "\t\t\t\t\t\t\t\treturn new Response(JSON.stringify({ error: '订阅管理失败: ' + error.message }), { status: 500, headers: { 'Content-Type': 'application/json;charset=utf-8' } });",
+   "\t\t\t\t\t\t\t}"
+  ],
+  "before": "\t\t\t\t\t\t} else return new Response(JSON.stringify({ error: '不支持的POST请求路径' }), { status: 404, headers: { 'Content-Type': 'application/json;charset=utf-8' } });"
+ },
+ {
+  "anchor": [
+   "\t\t\t\t\t} else if (访问路径 === 'admin/config.json') {// 处理 admin/config.json 请求，返回JSON"
+  ],
+  "replacement": [
+   "\t\t\t\t\t} else if (访问路径 === 'admin/subs.json') { // 多订阅列表（?action= 走管理动作）",
+   "\t\t\t\t\t\t\tconst 请求动作 = url.searchParams.get('action');",
+   "\t\t\t\t\t\t\tif (请求动作) {",
+   "\t\t\t\t\t\t\t\tconst 结果 = await 管理订阅表(env, host, userID, { ...Object.fromEntries(url.searchParams), action: 请求动作 });",
+   "\t\t\t\t\t\t\t\treturn new Response(JSON.stringify(结果, null, 2), { status: 200, headers: { 'Content-Type': 'application/json;charset=utf-8' } });",
+   "\t\t\t\t\t\t\t}",
+   "\t\t\t\t\t\t\tconst 订阅表 = await 读取订阅表(env);",
+   "\t\t\t\t\t\t\treturn new Response(JSON.stringify({ defaultToken: await MD5MD5(host + userID), subs: Object.keys(订阅表).map(token => ({ ...订阅表[token], token, url: `/sub?token=${token}` })) }, null, 2), { status: 200, headers: { 'Content-Type': 'application/json;charset=utf-8' } });",
+   "\t\t\t\t\t\t} else if (访问路径 === 'admin/config.json') {// 处理 admin/config.json 请求，返回JSON",
+   "\t\t\t\t\t\t\tconst 目标读取订阅 = 规范化订阅ID(url.searchParams.get('sub'));",
+   "\t\t\t\t\t\t\tif (目标读取订阅) config_JSON = await 读取config_JSON(env, host, userID, UA, false, 目标读取订阅);",
+   "\t\t\t\t\t\treturn new Response(JSON.stringify(config_JSON, null, 2), { status: 200, headers: { 'Content-Type': 'application/json' } });"
+  ]
+ },
+ {
+  "anchor": [
+   "\t\t\t\t\t\tlet 本地优选IP = await env.KV.get('ADD.txt') || 'null';"
+  ],
+  "replacement": [
+   "\t\t\t\t\t\tlet 目标ADD订阅ID = 规范化订阅ID(url.searchParams.get('sub'));",
+   "\t\t\t\t\t\tlet 本地优选IP = await env.KV.get(目标ADD订阅ID ? (目标ADD订阅ID === 'default' ? 'ADD.txt' : `ADD.${目标ADD订阅ID}.txt`) : 'ADD.txt') || 'null';"
+  ]
+ },
+ {
+  "anchor": [
+   "\t\t\t\t\tconst 用户客户端请求订阅 = 请求TOKEN === 订阅TOKEN;",
+   "\t\t\t\t\tconst 当前日序号 = Math.floor(Date.now() / 86400000);",
+   "\t\t\t\t\tconst 订阅转换后端TOKEN种子 = base64SecretEncode(订阅TOKEN, userID);",
+   "\t\t\t\t\tconst [今日订阅转换后端专属TOKEN, 昨日订阅转换后端专属TOKEN] = await Promise.all([",
+   "\t\t\t\t\t\tMD5MD5(订阅转换后端TOKEN种子 + 当前日序号),",
+   "\t\t\t\t\t\tMD5MD5(订阅转换后端TOKEN种子 + (当前日序号 - 1)),",
+   "\t\t\t\t\t]);",
+   "\t\t\t\t\tconst 订阅转换后端请求订阅 = 请求TOKEN === 今日订阅转换后端专属TOKEN || 请求TOKEN === 昨日订阅转换后端专属TOKEN;",
+   "\t\t\t\t\tif (用户客户端请求订阅 || 订阅转换后端请求订阅 || 作为优选订阅生成器) {",
+   "\t\t\t\t\t\tconfig_JSON = await 读取config_JSON(env, host, userID, UA);"
+  ],
+  "replacement": [
+   "\t\t\t\t\tconst 订阅表 = await 读取订阅表(env);",
+   "\t\t\t\t\tconst 当前日序号 = Math.floor(Date.now() / 86400000);",
+   "\t\t\t\t\tconst 候选订阅 = [{ id: 'default', name: '默认订阅', token: 订阅TOKEN, disabled: false }].concat(Object.keys(订阅表).map(t => ({ id: 订阅表[t].id, name: 订阅表[t].name, token: t, disabled: !!订阅表[t].disabled })));",
+   "\t\t\t\t\tlet 命中订阅 = null, 用户客户端请求订阅 = false, 订阅转换后端请求订阅 = false;",
+   "\t\t\t\t\tfor (const 候选 of 候选订阅) {",
+   "\t\t\t\t\t\tif (请求TOKEN && 候选.token === 请求TOKEN) { 命中订阅 = 候选; 用户客户端请求订阅 = true; break; }",
+   "\t\t\t\t\t}",
+   "\t\t\t\t\tif (!命中订阅) {",
+   "\t\t\t\t\t\tfor (const 候选 of 候选订阅) {",
+   "\t\t\t\t\t\t\tconst 种子 = base64SecretEncode(候选.token, userID);",
+   "\t\t\t\t\t\t\tconst [今日TOKEN, 昨日TOKEN] = await Promise.all([MD5MD5(种子 + 当前日序号), MD5MD5(种子 + (当前日序号 - 1))]);",
+   "\t\t\t\t\t\t\tif (请求TOKEN === 今日TOKEN || 请求TOKEN === 昨日TOKEN) { 命中订阅 = 候选; 订阅转换后端请求订阅 = true; break; }",
+   "\t\t\t\t\t\t}",
+   "\t\t\t\t\t}",
+   "\t\t\t\t\tconst 订阅ID = 命中订阅 ? 命中订阅.id : 'default';",
+   "\t\t\t\t\tconst 自定义IP键 = 订阅ID === 'default' ? 'ADD.txt' : `ADD.${订阅ID}.txt`;",
+   "\t\t\t\t\tconst 当前订阅转换TOKEN = await MD5MD5(base64SecretEncode((命中订阅 || 候选订阅[0]).token, userID) + 当前日序号);",
+   "\t\t\t\t\tif (命中订阅 && 命中订阅.disabled && !作为优选订阅生成器) return new Response('Not Found', { status: 404, headers: { 'Cache-Control': 'no-store' } });",
+   "\t\t\t\t\tif (用户客户端请求订阅 || 订阅转换后端请求订阅 || 作为优选订阅生成器) {",
+   "\t\t\t\t\t\tconfig_JSON = await 读取config_JSON(env, host, userID, UA, false, 订阅ID);"
+  ]
+ },
+ {
+  "anchor": [
+   "\t\t\t\t\t\t\t\t)[0] : await env.KV.get('ADD.txt') ? await 整理成数组(await env.KV.get('ADD.txt')) : ("
+  ],
+  "replacement": [
+   "\t\t\t\t\t\t\t\t)[0] : await env.KV.get(自定义IP键) ? await 整理成数组(await env.KV.get(自定义IP键)) : ("
+  ]
+ },
+ {
+  "anchor": [
+   "\t\t\t\t\t\t\tconst 订阅转换URL = `${config_JSON.订阅转换配置.SUBAPI}/sub?target=${订阅类型}&url=${encodeURIComponent(url.protocol + '//' + url.host + '/sub?target=mixed&token=' + 今日订阅转换后端专属TOKEN + '&cnIspCode=' + 识别运营商(request) + (url.searchParams.has('sub') && url.searchParams.get('sub') != '' ? `&sub=${url.searchParams.get('sub')}` : ''))}&config=${encodeURIComponent(config_JSON.订阅转换配置.SUBCONFIG)}&emoji=${config_JSON.订阅转换配置.SUBEMOJI}&list=${config_JSON.订阅转换配置.SUBLIST}&scv=${config_JSON.跳过证书验证}&xudp=${config_JSON.订阅转换配置.XUDP}&udp=${config_JSON.订阅转换配置.UDP}&tls13=${config_JSON.订阅转换配置.TLS13}&append_type=${config_JSON.订阅转换配置.APPEND_TYPE}&sort=${config_JSON.订阅转换配置.SORT}&expand=${config_JSON.订阅转换配置.EXPAND}`;"
+  ],
+  "replacement": [
+   "\t\t\t\t\t\t\tconst 订阅转换URL = `${config_JSON.订阅转换配置.SUBAPI}/sub?target=${订阅类型}&url=${encodeURIComponent(url.protocol + '//' + url.host + '/sub?target=mixed&token=' + 当前订阅转换TOKEN + '&cnIspCode=' + 识别运营商(request) + (url.searchParams.has('sub') && url.searchParams.get('sub') != '' ? `&sub=${url.searchParams.get('sub')}` : ''))}&config=${encodeURIComponent(config_JSON.订阅转换配置.SUBCONFIG)}&emoji=${config_JSON.订阅转换配置.SUBEMOJI}&list=${config_JSON.订阅转换配置.SUBLIST}&scv=${config_JSON.跳过证书验证}&xudp=${config_JSON.订阅转换配置.XUDP}&udp=${config_JSON.订阅转换配置.UDP}&tls13=${config_JSON.订阅转换配置.TLS13}&append_type=${config_JSON.订阅转换配置.APPEND_TYPE}&sort=${config_JSON.订阅转换配置.SORT}&expand=${config_JSON.订阅转换配置.EXPAND}`;"
+  ]
+ },
+ {
+  "anchor": [
+   "async function 读取config_JSON(env, hostname, userID, UA = \"Mozilla/5.0\", 重置配置 = false) {"
+  ],
+  "replacement": [
+   "///////////////////////////////////////////////////////多订阅：一份部署多条订阅///////////////////////////////////////////////",
+   "async function 读取订阅表(env) {",
+   "\tif (!env.KV || typeof env.KV.get !== 'function') return {};",
+   "\ttry {",
+   "\t\tconst 原始 = await env.KV.get('subs.json');",
+   "\t\tif (!原始) return {};",
+   "\t\tconst 表 = JSON.parse(原始);",
+   "\t\tif (!表 || typeof 表 !== 'object' || Array.isArray(表)) return {};",
+   "\t\treturn 表;",
+   "\t} catch (error) {",
+   "\t\tconsole.error(`读取订阅表出错: ${error.message}`);",
+   "\t\treturn {};",
+   "\t}",
+   "}",
+   "",
+   "function 规范化订阅ID(值) {",
+   "\treturn String(值 || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24);",
+   "}",
+   "",
+   "async function 管理订阅表(env, host, userID, 请求体 = {}) {",
+   "\tif (!env.KV || typeof env.KV.put !== 'function') return { error: '未绑定 KV 命名空间' };",
+   "\tconst 动作 = String(请求体.action || 'list').toLowerCase();",
+   "\tconst 订阅表 = await 读取订阅表(env);",
+   "\tconst 按ID查找 = () => Object.keys(订阅表).find(t => 订阅表[t].id === 规范化订阅ID(请求体.id));",
+   "\tconst 保存 = async () => env.KV.put('subs.json', JSON.stringify(订阅表, null, 2));",
+   "",
+   "\tif (动作 === 'list') return { defaultToken: await MD5MD5(host + userID), count: Object.keys(订阅表).length, subs: Object.keys(订阅表).map(token => ({ ...订阅表[token], token, addKey: 订阅表[token].id === 'default' ? 'ADD.txt' : `ADD.${订阅表[token].id}.txt` })) };",
+   "",
+   "\tif (动作 === 'add') {",
+   "\t\tconst 名称 = String(请求体.name || '').trim() || `订阅${Object.keys(订阅表).length + 1}`;",
+   "\t\tlet 标识 = 规范化订阅ID(请求体.id);",
+   "\t\tif (!标识) 标识 = 's' + (await MD5MD5(名称 + Date.now())).slice(0, 6);",
+   "\t\tif (Object.keys(订阅表).some(t => 订阅表[t].id === 标识)) return { error: `订阅 id 已存在: ${标识}` };",
+   "\t\tlet 令牌 = String(请求体.token || '').toLowerCase();",
+   "\t\tif (!/^[0-9a-f]{32}$/.test(令牌)) 令牌 = (await MD5MD5(标识 + userID + Date.now() + Math.random())).slice(0, 32);",
+   "\t\tif (订阅表[令牌]) return { error: 'token 与已有订阅重复' };",
+   "\t\t订阅表[令牌] = { id: 标识, name: 名称, disabled: false };",
+   "\t\tawait 保存();",
+   "\t\tif (!(await env.KV.get(`config.${标识}.json`))) {",
+   "\t\t\tconst 基础配置 = await env.KV.get('config.json');",
+   "\t\t\tif (基础配置) await env.KV.put(`config.${标识}.json`, 基础配置);",
+   "\t\t}",
+   "\t\treturn { success: true, sub: 订阅表[令牌], token: 令牌, url: `/sub?token=${令牌}`, 提示: `已从默认配置克隆：可用 admin/config.json?sub=${标识} 单独改节点` };",
+   "\t}",
+   "",
+   "\tif (动作 === 'update') {",
+   "\t\tconst 原令牌 = 按ID查找();",
+   "\t\tif (!原令牌) return { error: `订阅不存在: ${请求体.id}` };",
+   "\t\tconst 条目 = 订阅表[原令牌];",
+   "\t\tif (typeof 请求体.name === 'string' && 请求体.name.trim()) 条目.name = 请求体.name.trim();",
+   "\t\tif (typeof 请求体.disabled === 'boolean') 条目.disabled = 请求体.disabled;",
+   "\t\tlet 新令牌 = 原令牌;",
+   "\t\tif (typeof 请求体.token === 'string' && 请求体.token.trim() && 请求体.token.toLowerCase() !== 原令牌) {",
+   "\t\t\t新令牌 = 请求体.token.trim().toLowerCase();",
+   "\t\t\tif (!/^[0-9a-f]{32}$/.test(新令牌)) return { error: 'token 必须是 32 位十六进制' };",
+   "\t\t\tif (订阅表[新令牌]) return { error: 'token 与已有订阅重复' };",
+   "\t\t\tdelete 订阅表[原令牌];",
+   "\t\t}",
+   "\t\t订阅表[新令牌] = 条目;",
+   "\t\tawait 保存();",
+   "\t\treturn { success: true, sub: 条目, token: 新令牌, url: `/sub?token=${新令牌}` };",
+   "\t}",
+   "",
+   "\tif (动作 === 'delete') {",
+   "\t\tconst 原令牌 = 按ID查找();",
+   "\t\tif (!原令牌) return { error: `订阅不存在: ${请求体.id}` };",
+   "\t\tconst 标识 = 订阅表[原令牌].id;",
+   "\t\tdelete 订阅表[原令牌];",
+   "\t\tawait 保存();",
+   "\t\tif (请求体.purgeConfig !== false) {",
+   "\t\t\tawait env.KV.delete(`config.${标识}.json`);",
+   "\t\t\tawait env.KV.delete(`ADD.${标识}.txt`);",
+   "\t\t}",
+   "\t\treturn { success: true, deleted: 标识 };",
+   "\t}",
+   "",
+   "\tif (动作 === 'getconfig' || 动作 === 'setconfig') {",
+   "\t\tconst 标识 = 规范化订阅ID(请求体.id);",
+   "\t\tif (!标识) return { error: '缺少 id' };",
+   "\t\tconst 键 = 标识 === 'default' ? 'config.json' : `config.${标识}.json`;",
+   "\t\tif (动作 === 'setconfig') {",
+   "\t\t\tif (!请求体.config || typeof 请求体.config !== 'object') return { error: '缺少 config 对象' };",
+   "\t\t\tawait env.KV.put(键, JSON.stringify(请求体.config, null, 2));",
+   "\t\t\treturn { success: true, key: 键 };",
+   "\t\t}",
+   "\t\treturn { key: 键, config: JSON.parse(await env.KV.get(键) || 'null') };",
+   "\t}",
+   "",
+   "\tif (动作 === 'getadd' || 动作 === 'setadd') {",
+   "\t\tconst 标识 = 规范化订阅ID(请求体.id);",
+   "\t\tif (!标识) return { error: '缺少 id' };",
+   "\t\tconst 键 = 标识 === 'default' ? 'ADD.txt' : `ADD.${标识}.txt`;",
+   "\t\tif (动作 === 'setadd') {",
+   "\t\t\tawait env.KV.put(键, String(请求体.content ?? ''));",
+   "\t\t\treturn { success: true, key: 键, chars: String(请求体.content ?? '').length };",
+   "\t\t}",
+   "\t\treturn { key: 键, content: await env.KV.get(键) || '' };",
+   "\t}",
+   "",
+   "\treturn { error: `未知 action: ${动作}`, 支持: ['list', 'add', 'update', 'delete', 'getConfig', 'setConfig', 'getAdd', 'setAdd'] };",
+   "}",
+   "",
+   "async function 读取config_JSON(env, hostname, userID, UA = \"Mozilla/5.0\", 重置配置 = false, 订阅ID = null) {"
+  ]
+ },
+ {
+  "anchor": [
+   "\t\tlet configJSON = await env.KV.get('config.json');"
+  ],
+  "replacement": [
+   "\t\tconst 配置键 = (订阅ID && 订阅ID !== 'default') ? `config.${订阅ID}.json` : 'config.json';",
+   "\t\tlet configJSON = await env.KV.get(配置键);",
+   "\t\tif (!configJSON && 配置键 !== 'config.json') configJSON = await env.KV.get('config.json');"
+  ]
+ },
+ {
+  "anchor": [
+   "\t\t\tawait env.KV.put('config.json', JSON.stringify(默认配置JSON, null, 2));"
+  ],
+  "replacement": [
+   "\t\t\tawait env.KV.put(配置键, JSON.stringify(默认配置JSON, null, 2));"
+  ]
+ }
+]

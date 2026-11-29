@@ -1,0 +1,36 @@
+name: Multi-Sub Build Check
+
+# 目的：在 CI 里用与 Pages 完全相同的构建命令跑一遍。
+# 上游若改动了被锚定的代码，这里会先红叉报警，不必等到 Pages 构建失败才发现。
+on:
+  push:
+    branches: [main]
+    paths:
+      - "_worker.js"
+      - "multi-sub/**"
+      - ".github/workflows/multi-sub-check.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "_worker.js"
+      - "multi-sub/**"
+      - ".github/workflows/multi-sub-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: 应用补丁并自测（不落盘）
+        run: node multi-sub/build.mjs --dry-run
