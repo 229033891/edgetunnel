@@ -9,6 +9,12 @@ on:
       - "_worker.js"
       - "multi-sub/**"
       - ".github/workflows/multi-sub-check.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "_worker.js"
+      - "multi-sub/**"
+      - ".github/workflows/multi-sub-check.yml"
   workflow_dispatch:
 
 permissions:
